@@ -1,0 +1,203 @@
+{% extends "layout.layout" %}
+{% block style %}
+    <style>
+        :root {
+            --ink: #e8e4d9;
+            --ink-dim: #9a9384;
+            --bg: #14161a;
+            --panel: #1b1e24;
+            --edge: #2b2f38;
+            --amber: #d9a441;
+            --amber-dim: #8a6a2c;
+            --danger: #c65f4e;
+            --ok: #6f9a5f;
+            --mono: "SF Mono", "JetBrains Mono", "IBM Plex Mono", Menlo, Consolas, monospace;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0; padding: 0 1.5rem 4rem;
+            background:
+                    radial-gradient(circle at 12% -10%, #23272f 0%, transparent 55%),
+                    linear-gradient(180deg, #14161a 0%, #101217 100%);
+            background-attachment: fixed;
+            color: var(--ink); font-family: var(--mono); font-size: 14px; line-height: 1.55;
+        }
+        header { max-width: 60rem; margin: 0 auto; padding: 2.5rem 0 1.25rem; }
+        h1 {
+            margin: 0; font-size: 1.6rem; font-weight: 600; letter-spacing: -0.02em;
+            color: var(--amber);
+        }
+        h1 small { display: block; margin-top: .35rem; font-size: .8rem; font-weight: 400; color: var(--ink-dim); letter-spacing: 0; }
+        main { max-width: 60rem; margin: 0 auto; }
+        section {
+            margin: 1.25rem 0; padding: 1.1rem 1.25rem;
+            background: var(--panel); border: 1px solid var(--edge); border-radius: 4px;
+        }
+        section > h2 {
+            margin: 0 0 .9rem; font-size: .72rem; font-weight: 600;
+            text-transform: uppercase; letter-spacing: .14em; color: var(--ink-dim);
+        }
+        .warn {
+            border-left: 3px solid var(--amber); background: #201d16;
+            padding: .85rem 1.1rem; margin-bottom: 1.25rem; border-radius: 3px;
+        }
+        .warn b { color: var(--amber); }
+        button {
+            font-family: inherit; font-size: .82rem; padding: .5rem .95rem; cursor: pointer;
+            background: #23272f; color: var(--ink); border: 1px solid var(--edge); border-radius: 3px;
+            transition: border-color .15s, color .15s;
+        }
+        button:hover:not(:disabled) { border-color: var(--amber-dim); color: var(--amber); }
+        button:disabled { opacity: .4; cursor: not-allowed; }
+        button.primary { background: var(--amber); color: #14161a; border-color: var(--amber); font-weight: 600; }
+        button.primary:hover:not(:disabled) { background: #e8bc5c; }
+        input, select {
+            font-family: inherit; font-size: .82rem; padding: .35rem .5rem; width: 100%;
+            background: #14161a; color: var(--ink); border: 1px solid var(--edge); border-radius: 3px;
+        }
+        input:focus, select:focus { outline: none; border-color: var(--amber-dim); }
+        label { display: block; font-size: .7rem; text-transform: uppercase; letter-spacing: .1em; color: var(--ink-dim); margin-bottom: .3rem; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .9rem; }
+        .row { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
+        .scroll { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: .8rem; }
+        th, td { text-align: left; padding: .45rem .6rem; border-bottom: 1px solid var(--edge); white-space: nowrap; }
+        th { font-size: .66rem; text-transform: uppercase; letter-spacing: .1em; color: var(--ink-dim); font-weight: 600; }
+        td input { width: 7rem; }
+        .muted { color: var(--ink-dim); }
+        .finding { padding: .4rem 0; border-bottom: 1px solid var(--edge); font-size: .8rem; }
+        .finding:last-child { border-bottom: 0; }
+        .sev-error { color: var(--danger); }
+        .sev-warning { color: var(--amber); }
+        .sev-ok { color: var(--ok); }
+        .hidden { display: none; }
+        code { background: #14161a; padding: .1rem .35rem; border-radius: 2px; color: var(--amber); }
+        @media (prefers-color-scheme: light) {
+            :root { --ink: #23262c; --ink-dim: #6b6f78; --bg: #f4f1ea; --panel: #fffdf8; --edge: #ddd7c9; --amber: #8a5d16; --amber-dim: #b8912f; }
+            body { background: linear-gradient(180deg, #f7f4ed 0%, #efeade 100%); }
+            input, select, code { background: #f4f1ea; }
+            button { background: #efeade; }
+            button.primary { color: #fffdf8; }
+            .warn { background: #f8f0dc; }
+        }
+    </style>
+{% endblock %}
+
+{% block body %}
+<header>
+    <h1>Save Editor
+        <small>Project Liminal Gate — everything happens in this page; nothing is sent anywhere.</small>
+    </h1>
+</header>
+
+<main>
+    <div class="warn">
+        <b>Stop the local server first.</b> It keeps the whole save in memory and rewrites
+        all of it when it persists, so an edit made while it is running will be lost.
+        This page cannot detect a running server, so the check is yours.
+    </div>
+
+    <section>
+        <h2>1 · Load</h2>
+        <div class="row">
+            <button id="pick">Choose bootstrap-state.json…</button>
+            <input type="file" id="file" accept=".json,application/json" class="hidden">
+            <span id="loaded" class="muted">No save loaded.</span>
+        </div>
+        <div class="row" style="margin-top:.9rem">
+            <button id="pickNames">Load names (optional)…</button>
+            <input type="file" id="namesFile" accept=".json,application/json" class="hidden">
+            <span id="namesLoaded" class="muted">No name file — characters and items show as bare IDs.</span>
+        </div>
+        <p class="muted" style="margin:.8rem 0 0;font-size:.75rem">
+            Setup writes <code>user-data/names.json</code> when you pass
+            <code>--dummy-dll-dir</code>, decoding character, item, and Companion
+            names from your own copy of the game. None ships here: it is game text,
+            and that directory is ignored by Git so it stays out of the repository.
+        </p>
+    </section>
+
+    <div id="editor" class="hidden">
+        <div id="preloaded-data"
+             data-json-content="{{ jsonContent|e('html_attr') }}"
+             data-names="{{ names|e('html_attr') }}"
+             class="hidden"></div>
+        <section>
+            <h2>2 · Account</h2>
+            <div class="grid">
+                <div>
+                    <label for="account">Account</label>
+                    <select id="account"></select>
+                </div>
+                <div><label for="username">Name</label><input id="username"></div>
+                <div><label for="chapter">Chapter</label><input id="chapter" type="number" min="1"></div>
+                <div><label for="sectionNo">Section</label><input id="sectionNo" type="number" min="1"></div>
+            </div>
+            <p class="muted" style="margin:.8rem 0 0;font-size:.75rem">
+                Chapter and section are decoded from <code>progressCode</code>; its other bits are preserved untouched.
+            </p>
+        </section>
+
+        <section>
+            <h2>3 · Wallet</h2>
+            <div class="grid">
+                <div><label for="coins">Coins</label><input id="coins" type="number" min="0" max="99999999"></div>
+                <div><label for="energy">Energy</label><input id="energy" type="number" min="0" max="9999"></div>
+                <div><label for="freeEnergy">Free Energy</label><input id="freeEnergy" type="number" min="0" max="9999"></div>
+            </div>
+            <p class="muted" style="margin:.8rem 0 0;font-size:.75rem">
+                The nested <code>valuables</code> projection is kept in step automatically.
+            </p>
+        </section>
+
+        <section>
+            <h2>4 · Characters</h2>
+            <div class="scroll">
+                <table id="roster">
+                    <thead><tr><th>ID</th><th>Job</th><th>Level</th><th>Progression</th><th>Skill boost</th><th>Luck</th><th></th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+            <div class="row" style="margin-top:1rem">
+                <div style="flex:2;min-width:12rem">
+                    <label for="addId">Add character</label>
+                    <input id="addId" list="characterNames" placeholder="ID, or a name once names are loaded">
+                    <datalist id="characterNames"></datalist>
+                </div>
+                <div style="flex:1;min-width:7rem"><label for="addLevel">Level</label><input id="addLevel" type="number" min="1" max="90" value="1"></div>
+                <button id="addCharacter" style="margin-top:1.1rem">Add</button>
+            </div>
+            <div id="addNote" class="muted" style="margin-top:.6rem;font-size:.75rem"></div>
+            <p class="muted" style="margin:.8rem 0 0;font-size:.75rem">
+                Level and progression are the two halves of one packed value and are repacked on export.
+                A character removed here is also removed from every party slot naming it. An added one
+                copies the field shape of a character the account already has, so it matches whatever the
+                client wrote, and starts with no progression, no skill boost, and no job slots filled.
+            </p>
+        </section>
+
+        <section>
+            <h2>5 · Items</h2>
+            <div class="row">
+                <div style="flex:1;min-width:9rem"><label for="itemId">Item slot (1–181)</label><input id="itemId" type="number" min="1" max="181" value="1"></div>
+                <div style="flex:1;min-width:9rem"><label for="itemCount">Count (0–999)</label><input id="itemCount" type="number" min="0" max="999" value="0"></div>
+                <button id="setItem" style="margin-top:1.1rem">Set</button>
+            </div>
+            <div id="itemSummary" class="muted" style="margin-top:.8rem;font-size:.75rem"></div>
+        </section>
+
+        <section>
+            <h2>6 · Check and export</h2>
+            <div id="findings"></div>
+            <div class="row" style="margin-top:1rem">
+                <button id="export" class="primary">Export edited save…</button>
+                <span class="muted" style="font-size:.75rem">Then apply it with the command below.</span>
+            </div>
+            <p class="muted" style="margin:1rem 0 0;font-size:.75rem">
+                <code>python3 -m liminal_gate.account_state apply user-data/bootstrap-state.json edited-save.json --yes</code><br>
+                That validates it again in Python, keeps a timestamped backup, and refuses to write while a server holds the save.
+            </p>
+        </section>
+    </div>
+</main>
+{% endblock %}

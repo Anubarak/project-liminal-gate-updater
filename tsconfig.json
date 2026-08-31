@@ -1,0 +1,45 @@
+{
+  "compilerOptions": {
+    "module": "ES2022",
+    "sourceMap": false,
+    "target": "es2020",
+    "moduleResolution": "Bundler",
+    "allowSyntheticDefaultImports": true,
+    "allowImportingTsExtensions": true,
+    "experimentalDecorators": true,
+    "noEmit": true,
+    "allowJs": true,
+    /* Linting */
+    "strict": true,
+    "noUnusedLocals": false,
+    "noUnusedParameters": false,
+    "noFallthroughCasesInSwitch": true,
+    "rootDir": "src",
+    "lib": [
+      "ESNext",
+      "DOM",
+      "DOM.Iterable",
+    ],
+    "paths": {
+      "@/*": [
+        "./resources/js/*"
+      ]
+    },
+    "typeRoots": [
+      "types",
+      "node_modules/@types"
+    ],
+    "types": [
+      "vite/client",
+      "web-bluetooth"
+    ]
+  },
+  "include": [
+    "./resources/js/vite-env.d.ts",
+    "./resources/js/**/*.ts",
+    "./resources/js/**/*.d.ts",
+    "./resources/js/**/*.vue",
+    "./resources/js/types/**/*.d.ts",
+    "./typed-router.d.ts"
+  ]
+}
