@@ -7,6 +7,15 @@ use Illuminate\Http\Request;
 
 class DefaultController
 {
+    private string $gatePath;
+    private string $gateUser;
+
+    public function __construct()
+    {
+        $this->gatePath = env('LIMINAL_GATE_PATH', '/opt/liminal-gate/app');
+        $this->gateUser = env('LIMINAL_GATE_USER', 'liminal');
+    }
+
     public function index()
     {
         $output = [];
@@ -33,7 +42,7 @@ class DefaultController
         exec('sudo systemctl status project-liminal-gate.service --no-pager 2>&1', $output, $returnVar);
 
         return new JsonResponse([
-            'output' => implode("\n", $output),
+            'output'    => implode("\n", $output),
             'returnVar' => $returnVar,
             'isRunning' => $this->isRunning(),
         ]);
@@ -41,10 +50,10 @@ class DefaultController
 
     public function runUpdate(): JsonResponse
     {
-        exec('sudo -u liminal /opt/liminal-gate/app/update.sh 2>&1', $output, $returnVar);
+        exec("sudo -u {$this->gateUser} {$this->gatePath}/update.sh 2>&1", $output, $returnVar);
 
         return new JsonResponse([
-            'output' => implode("\n", $output),
+            'output'    => implode("\n", $output),
             'returnVar' => $returnVar,
             'isRunning' => $this->isRunning(),
         ]);
@@ -55,7 +64,7 @@ class DefaultController
         exec('sudo systemctl stop project-liminal-gate.service 2>&1', $output, $returnVar);
 
         return new JsonResponse([
-            'output' => implode("\n", $output),
+            'output'    => implode("\n", $output),
             'returnVar' => $returnVar,
             'isRunning' => $this->isRunning(),
         ]);
@@ -66,7 +75,7 @@ class DefaultController
         exec('sudo systemctl start project-liminal-gate.service 2>&1', $output, $returnVar);
 
         return new JsonResponse([
-            'output' => implode("\n", $output),
+            'output'    => implode("\n", $output),
             'returnVar' => $returnVar,
             'isRunning' => $this->isRunning(),
         ]);
@@ -75,13 +84,14 @@ class DefaultController
     private function isRunning(): bool
     {
         exec('sudo systemctl is-active project-liminal-gate.service 2>&1', $statusOutput);
+
         return (trim($statusOutput[0] ?? '') === 'active');
     }
 
     public function editor()
     {
         // path
-        $basePath = '/opt/liminal-gate/app/user-data';
+        $basePath = "{$this->gatePath}/user-data";
 
         $file = $basePath . '/bootstrap-state.json';
 
@@ -90,7 +100,7 @@ class DefaultController
 
         return view('editor', [
             'jsonContent' => $jsonContent,
-            'names' => $names,
+            'names'       => $names,
         ]);
     }
 
@@ -98,14 +108,20 @@ class DefaultController
     {
         $json = $request->input('json');
         if (!$json) {
-            return new JsonResponse(['success' => false, 'message' => 'No JSON data provided'], 400);
+            return new JsonResponse([
+                'success' => false,
+                'message' => 'No JSON data provided'
+            ], 400);
         }
 
-        $path = '/opt/liminal-gate/app/edited-save.json';
+        $path = "{$this->gatePath}/edited-save.json";
         $result = file_put_contents($path, $json);
 
         if ($result === false) {
-            return new JsonResponse(['success' => false, 'message' => 'Failed to write file to ' . $path], 500);
+            return new JsonResponse([
+                'success' => false,
+                'message' => 'Failed to write file to ' . $path
+            ], 500);
         }
 
         chmod($path, 0666);
@@ -115,10 +131,14 @@ class DefaultController
 
     public function validateSave(): JsonResponse
     {
-        exec('cd /opt/liminal-gate/app && python3 -m liminal_gate.account_state validate /opt/liminal-gate/app/edited-save.json 2>&1', $output, $returnVar);
+        exec(
+            "cd {$this->gatePath} && sudo -u {$this->gateUser} python3 -m liminal_gate.account_state validate {$this->gatePath}/edited-save.json 2>&1",
+            $output,
+            $returnVar
+        );
 
         return new JsonResponse([
-            'output' => implode("\n", $output),
+            'output'    => implode("\n", $output),
             'returnVar' => $returnVar,
             'isRunning' => $this->isRunning(),
         ]);
@@ -126,10 +146,14 @@ class DefaultController
 
     public function importSave(): JsonResponse
     {
-        exec('cd /opt/liminal-gate/app && python3 -m liminal_gate.account_state apply /opt/liminal-gate/app/user-data/bootstrap-state.json /opt/liminal-gate/app/edited-save.json --yes 2>&1', $output, $returnVar);
+        exec(
+            "cd {$this->gatePath} && sudo -u {$this->gateUser} python3 -m liminal_gate.account_state apply {$this->gatePath}/user-data/bootstrap-state.json {$this->gatePath}/edited-save.json --yes 2>&1",
+            $output,
+            $returnVar
+        );
 
         return new JsonResponse([
-            'output' => implode("\n", $output),
+            'output'    => implode("\n", $output),
             'returnVar' => $returnVar,
             'isRunning' => $this->isRunning(),
         ]);
