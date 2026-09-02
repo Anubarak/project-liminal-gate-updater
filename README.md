@@ -3,7 +3,8 @@
 A Laravel web interface for managing the [Liminal Gate](https://github.com/anzensan/project-liminal-gate) server.
 
 ## Repository
-Main Repository: [https://github.com/Anubarak/project-liminal-gate-updater](https://github.com/Anubarak/project-liminal-gate-updater)
+Main Repository: [https://github.com/anzensan/project-liminal-gate](https://github.com/anzensan/project-liminal-gate) all credits goes to them.
+Thank you for making this possible.
 
 ## Features
 - **Server Control**: Start, stop, and monitor the `project-liminal-gate.service`.
