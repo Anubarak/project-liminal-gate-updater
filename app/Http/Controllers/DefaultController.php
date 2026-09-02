@@ -12,8 +12,8 @@ class DefaultController
 
     public function __construct()
     {
-        $this->gatePath = env('LIMINAL_GATE_PATH', '/opt/liminal-gate/app');
-        $this->gateUser = env('LIMINAL_GATE_USER', 'liminal');
+        $this->gatePath = config('app.gate_path');
+        $this->gateUser = config('app.gate_user');
     }
 
     public function index()
@@ -92,9 +92,7 @@ class DefaultController
     {
         // path
         $basePath = "{$this->gatePath}/user-data";
-
         $file = $basePath . '/bootstrap-state.json';
-
         $jsonContent = file_get_contents($file);
         $names = file_get_contents("$basePath/names.json");
 
@@ -104,9 +102,21 @@ class DefaultController
         ]);
     }
 
+    public function downloadSave()
+    {
+        // path
+        $basePath = "{$this->gatePath}/user-data";
+        $file = $basePath . '/bootstrap-state.json';
+
+        return response()->download($file, 'bootstrap-state.json');
+    }
+
     public function saveEditedSave(Request $request): JsonResponse
     {
-        $json = $request->input('json');
+        $json = $request->hasFile('json') 
+            ? file_get_contents($request->file('json')->getRealPath())
+            : $request->input('json');
+
         if (!$json) {
             return new JsonResponse([
                 'success' => false,
@@ -114,8 +124,26 @@ class DefaultController
             ], 400);
         }
 
-        $path = "{$this->gatePath}/edited-save.json";
-        $result = file_put_contents($path, $json);
+        // Decompress if gzipped
+        if (str_starts_with($json, "\x1f\x8b\x08")) {
+            $json = gzdecode($json);
+            if ($json === false) {
+                return new JsonResponse([
+                    'success' => false,
+                    'message' => 'Failed to decompress gzipped data'
+                ], 400);
+            }
+        }
+
+        try{
+            $path = "{$this->gatePath}/edited-save.json";
+            $result = file_put_contents($path, $json);
+        }catch (\Throwable $exception){
+            return new JsonResponse([
+                'success' => false,
+                'message' => 'Failed to write file to ' . $path . ': ' . $exception->getMessage()
+            ], 500);
+        }
 
         if ($result === false) {
             return new JsonResponse([
@@ -123,8 +151,6 @@ class DefaultController
                 'message' => 'Failed to write file to ' . $path
             ], 500);
         }
-
-        chmod($path, 0666);
 
         return new JsonResponse(['success' => true, 'message' => 'File saved successfully to ' . $path]);
     }

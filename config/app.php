@@ -123,4 +123,7 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    'gate_path' => env('LIMINAL_GATE_PATH', '/opt/liminal-gate/app'),
+    'gate_user' => env('LIMINAL_GATE_USER', 'liminal'),
+
 ];

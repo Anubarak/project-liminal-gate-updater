@@ -77,7 +77,7 @@ export const initEditor = () => {
                 .map(([severity, field, message]) => `<div class="finding sev-${severity}"><b>${escapeHtml(field)}</b> — ${escapeHtml(message)}</div>`)
                 .join("");
         }
-        $("export").disabled = findings.some(([severity]) => severity === "error");
+        exportButton.disabled = findings.some(([severity]) => severity === "error");
     }
 
     function render() {
@@ -353,14 +353,28 @@ export const initEditor = () => {
         return text.replace(new RegExp(`"${MARK}(-?\\d+)"`, "g"), "$1.0") + "\n";
     }
 
-    $("export").addEventListener("click", async () => {
+    async function compress(text: string): Promise<Blob> {
+        const stream = new ReadableStream({
+            start(controller) {
+                controller.enqueue(new TextEncoder().encode(text));
+                controller.close();
+            }
+        }).pipeThrough(new CompressionStream('gzip'));
+        return await new Response(stream).blob();
+    }
+
+    const exportButton = $<HTMLButtonElement>("export");
+    exportButton.addEventListener("click", async () => {
         const text = serialise(document_);
         try {
-            $("export").disabled = true;
+            exportButton.disabled = true;
             $("loaded").textContent = "Saving to server...";
             $("loaded").className = "sev-warning";
 
-            const response = await client.post('/save-edited-save', { json: text });
+            const formData = new FormData();
+            formData.append('json', await compress(text), 'save.json.gz');
+
+            const response = await client.post('/save-edited-save', formData);
 
             if (response.data.success) {
                 $("loaded").textContent = response.data.message;
@@ -373,7 +387,7 @@ export const initEditor = () => {
             $("loaded").textContent = `Failed to save to server: ${message}`;
             $("loaded").className = "sev-error";
         } finally {
-            $("export").disabled = false;
+            exportButton.disabled = false;
         }
     });
 };

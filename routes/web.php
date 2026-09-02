@@ -11,3 +11,5 @@ Route::get('/editor', [\App\Http\Controllers\DefaultController::class, 'editor']
 Route::post('/save-edited-save', [\App\Http\Controllers\DefaultController::class, 'saveEditedSave']);
 Route::post('/validate-save', [\App\Http\Controllers\DefaultController::class, 'validateSave']);
 Route::post('/import-save', [\App\Http\Controllers\DefaultController::class, 'importSave']);
+Route::get('/download-save-file', [\App\Http\Controllers\DefaultController::class, 'downloadSave'])
+    ->name('download-save-file');

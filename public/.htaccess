@@ -3,6 +3,20 @@
         Options -MultiViews -Indexes
     </IfModule>
 
+    # Increase post size limits
+    <IfModule mod_php.c>
+        php_value post_max_size 64M
+        php_value upload_max_filesize 64M
+    </IfModule>
+    <IfModule mod_php7.c>
+        php_value post_max_size 64M
+        php_value upload_max_filesize 64M
+    </IfModule>
+    <IfModule mod_php8.c>
+        php_value post_max_size 64M
+        php_value upload_max_filesize 64M
+    </IfModule>
+
     RewriteEngine On
 
     # Handle Authorization Header
